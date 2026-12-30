@@ -1,0 +1,35 @@
+name: Build TrollStore IPA
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ldid
+        run: brew install ldid
+
+      - name: Compile & Package IPA
+        run: |
+          mkdir -p Payload/VapeCalc.app
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos swiftc \
+            -target arm64-apple-ios14.0 \
+            -sdk "$SDK" \
+            -framework UIKit -framework WebKit \
+            main.swift -o Payload/VapeCalc.app/VapeCalc
+          cp Info.plist Payload/VapeCalc.app/Info.plist
+          cp index.html Payload/VapeCalc.app/index.html
+          cp AppIcon.png Payload/VapeCalc.app/AppIcon.png
+          ldid -S Payload/VapeCalc.app/VapeCalc
+          zip -r VapeCalc.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: VapeCalc-IPA
+          path: VapeCalc.ipa
